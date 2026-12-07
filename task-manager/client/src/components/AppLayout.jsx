@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { ROLE_LABELS } from "../utils/api";
@@ -14,10 +14,10 @@ import {
 
 const PAGE_TITLES = {
   "/dashboard": "Tableau de bord",
-  "/projects": "Gestion des Projets",
-  "/tasks": "Gestion des Tâches",
-  "/employees": "Gestion des Employés",
-  "/users": "Gestion des Utilisateurs",
+  "/projects": "Projets",
+  "/tasks": "Tâches",
+  "/employees": "Employés",
+  "/users": "Utilisateurs",
 };
 
 const AppLayout = ({ children }) => {
@@ -25,6 +25,16 @@ const AppLayout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [theme, setTheme] = useState(() => localStorage.getItem("tf_theme") || "light");
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("tf_theme", theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === "light" ? "dark" : "light"));
+  };
 
   const handleLogout = () => {
     logout();
@@ -32,24 +42,7 @@ const AppLayout = ({ children }) => {
   };
 
   if (!user) {
-    return (
-      <>
-        <nav className="navbar">
-          <div className="nav-container">
-            <Link to="/login" className="nav-brand">
-              <span className="brand-badge">PM</span>
-              <span>TaskFlow Pro</span>
-            </Link>
-            <div className="nav-actions">
-              <Link to="/login" className="btn-primary-sm">
-                Connexion
-              </Link>
-            </div>
-          </div>
-        </nav>
-        {children}
-      </>
-    );
+    return <>{children}</>;
   }
 
   const initials = (user.name || "U")
@@ -79,15 +72,15 @@ const AppLayout = ({ children }) => {
       <aside className={`sidebar ${sidebarOpen ? "open" : ""}`}>
         <div className="sidebar-brand">
           <Link to="/dashboard" className="nav-brand" onClick={() => setSidebarOpen(false)}>
-            <span className="brand-badge">PM</span>
+            <span className="brand-mark">TF</span>
             <div>
-              <div className="brand-name">TaskFlow Pro</div>
-              <div className="brand-sub">Gestion & Suivi</div>
+              <div className="brand-name">TaskFlow</div>
+              <div className="brand-sub">Studio</div>
             </div>
           </Link>
         </div>
 
-        <div className="sidebar-section-label">Navigation</div>
+        <div className="sidebar-section-label">Espace</div>
         <nav className="sidebar-nav">
           <NavLink
             to="/dashboard"
@@ -116,7 +109,7 @@ const AppLayout = ({ children }) => {
 
           {user.role === "admin" && (
             <>
-              <div className="sidebar-section-label" style={{ marginTop: "14px" }}>
+              <div className="sidebar-section-label" style={{ marginTop: "16px" }}>
                 Administration
               </div>
               <NavLink
@@ -150,7 +143,7 @@ const AppLayout = ({ children }) => {
             </div>
           </div>
           <button onClick={handleLogout} className="btn-logout-full">
-            <IconLogout size={16} />
+            <IconLogout size={15} />
             <span>Déconnexion</span>
           </button>
         </div>
@@ -173,6 +166,14 @@ const AppLayout = ({ children }) => {
             </div>
           </div>
           <div className="topbar-right">
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              onClick={toggleTheme}
+              title="Changer de thème"
+            >
+              {theme === "light" ? "☾ Sombre" : "☀ Clair"}
+            </button>
             <span className={`role-pill role-${user.role}`}>
               {ROLE_LABELS[user.role] || user.role}
             </span>

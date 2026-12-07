@@ -364,13 +364,35 @@ describe("Tests d'intégration API, Sécurité RBAC & Règles Métier", () => {
     assert.equal(emp1Tasks.data.tasks.length, 1);
     assert.equal(emp1Tasks.data.tasks[0]._id, t1Id);
 
-    // Search & filter unassigned tasks as Admin (read-only access)
-    const unassignedSearch = await api("/tasks?employe=unassigned&search=Maquette", {
-      headers: { Authorization: `Bearer ${adminToken}` },
-    });
+    // Search & filter unassigned tasks + exact deadline filter + regex-safe search
+    const unassignedSearch = await api(
+      "/tasks?employe=unassigned&search=Maquette&dateLimite=2026-12-28&dateMode=exact",
+      { headers: { Authorization: `Bearer ${adminToken}` } }
+    );
     assert.equal(unassignedSearch.status, 200);
     assert.equal(unassignedSearch.data.tasks.length, 1);
     assert.equal(unassignedSearch.data.tasks[0]._id, t2Id);
+
+    const exactMiss = await api("/tasks?dateLimite=2026-12-27&dateMode=exact", {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(exactMiss.status, 200);
+    assert.equal(exactMiss.data.tasks.length, 0);
+
+    const regexSafe = await api("/tasks?search=(test)[", {
+      headers: { Authorization: `Bearer ${adminToken}` },
+    });
+    assert.equal(regexSafe.status, 200);
+
+    // Employee update syncs linked User name
+    const empUpdate = await api(`/employees/${emp2Doc._id}`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${adminToken}` },
+      body: JSON.stringify({ nom: "Employe Deux Synced" }),
+    });
+    assert.equal(empUpdate.status, 200);
+    const emp2Me = await api("/auth/me", { headers: { Authorization: `Bearer ${emp2Token}` } });
+    assert.equal(emp2Me.data.user.name, "Employe Deux Synced");
 
     // Admin dashboard stats check
     const adminStats = await api("/dashboard/stats", {

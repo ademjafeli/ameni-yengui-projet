@@ -104,6 +104,12 @@ router.put("/:id", async (req, res) => {
 
     await user.save();
 
+    // Keep linked Employee profile synchronized if name or email changed
+    await Employee.updateMany(
+      { user: user._id },
+      { $set: { nom: user.name, email: user.email } }
+    );
+
     if (user.role === "employe") {
       await ensureEmployeeForUser(user);
     }

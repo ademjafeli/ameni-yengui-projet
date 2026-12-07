@@ -43,10 +43,13 @@ const Tasks = () => {
     statut: "",
     priorite: "",
     dateLimite: "",
+    dateMode: "lte",
     overdue: false,
     sortBy: "dateLimite",
     sortOrder: "asc",
   });
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [detailTask, setDetailTask] = useState(null);
 
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -71,17 +74,25 @@ const Tasks = () => {
     }
   }, [canViewEmployees]);
 
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(filters.search.trim()), 220);
+    return () => clearTimeout(t);
+  }, [filters.search]);
+
   const loadTasks = useCallback(
     async (silent = false) => {
       try {
         if (!silent) setLoading(true);
         const params = new URLSearchParams();
-        if (filters.search.trim()) params.set("search", filters.search.trim());
+        if (debouncedSearch) params.set("search", debouncedSearch);
         if (filters.projet) params.set("projet", filters.projet);
         if (filters.employe) params.set("employe", filters.employe);
         if (filters.statut) params.set("statut", filters.statut);
         if (filters.priorite) params.set("priorite", filters.priorite);
-        if (filters.dateLimite) params.set("dateLimite", filters.dateLimite);
+        if (filters.dateLimite) {
+          params.set("dateLimite", filters.dateLimite);
+          params.set("dateMode", filters.dateMode);
+        }
         if (filters.overdue) params.set("overdue", "true");
         params.set("sortBy", filters.sortBy);
         params.set("sortOrder", filters.sortOrder);
@@ -94,7 +105,19 @@ const Tasks = () => {
         setLoading(false);
       }
     },
-    [filters, showToast]
+    [
+      debouncedSearch,
+      filters.projet,
+      filters.employe,
+      filters.statut,
+      filters.priorite,
+      filters.dateLimite,
+      filters.dateMode,
+      filters.overdue,
+      filters.sortBy,
+      filters.sortOrder,
+      showToast,
+    ]
   );
 
   useEffect(() => {
@@ -220,6 +243,7 @@ const Tasks = () => {
       statut: "",
       priorite: "",
       dateLimite: "",
+      dateMode: "lte",
       overdue: false,
       sortBy: "dateLimite",
       sortOrder: "asc",
@@ -334,13 +358,24 @@ const Tasks = () => {
             <option value="Faible">Faible</option>
           </select>
 
-          <input
-            type="date"
-            className="filter-select"
-            title="Date limite maximale"
-            value={filters.dateLimite}
-            onChange={(e) => setFilters({ ...filters, dateLimite: e.target.value })}
-          />
+          <div className="date-filter-group">
+            <select
+              className="filter-select"
+              value={filters.dateMode}
+              onChange={(e) => setFilters({ ...filters, dateMode: e.target.value })}
+              aria-label="Mode de filtre date limite"
+            >
+              <option value="lte">Échéance ≤</option>
+              <option value="exact">Échéance =</option>
+            </select>
+            <input
+              type="date"
+              className="filter-select"
+              title="Filtrer par date limite"
+              value={filters.dateLimite}
+              onChange={(e) => setFilters({ ...filters, dateLimite: e.target.value })}
+            />
+          </div>
 
           <select
             className="filter-select"
@@ -436,7 +471,15 @@ const Tasks = () => {
                             </span>
                           </div>
 
-                          <h4 className="kanban-card-title">{task.titre}</h4>
+                          <h4 className="kanban-card-title">
+                            <button
+                              type="button"
+                              className="task-title-btn"
+                              onClick={() => setDetailTask(task)}
+                            >
+                              {task.titre}
+                            </button>
+                          </h4>
                           {task.description && (
                             <p className="kanban-card-desc">{task.description}</p>
                           )}
@@ -535,7 +578,13 @@ const Tasks = () => {
                           <span className="code-tag">{task.identifiant}</span>
                         </td>
                         <td>
-                          <strong>{task.titre}</strong>
+                          <button
+                            type="button"
+                            className="task-title-btn"
+                            onClick={() => setDetailTask(task)}
+                          >
+                            <strong>{task.titre}</strong>
+                          </button>
                           {task.description && (
                             <div className="muted-sm">{task.description}</div>
                           )}
@@ -780,6 +829,81 @@ const Tasks = () => {
         onConfirm={confirmDelete}
         onCancel={() => setConfirmTarget(null)}
       />
+
+      {detailTask && (
+        <div className="modal-backdrop" onClick={() => setDetailTask(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span className="code-tag">{detailTask.identifiant}</span>
+                <h3>{detailTask.titre}</h3>
+              </div>
+              <button className="modal-close" onClick={() => setDetailTask(null)}>
+                ✕
+              </button>
+            </div>
+
+            <div className="task-detail-body">
+              <div className="task-detail-badges">
+                <span
+                  className={`status-badge status-${detailTask.statut.replace(/\s+/g, "-")}`}
+                >
+                  {detailTask.statut}
+                </span>
+                <span className={`priority-badge priority-${detailTask.priorite}`}>
+                  Priorité : {detailTask.priorite}
+                </span>
+                {isOverdueClient(detailTask) && (
+                  <span className="overdue-pill">En retard</span>
+                )}
+              </div>
+
+              <div className="task-detail-section">
+                <span className="meta-label">Description</span>
+                <p>{detailTask.description || "Aucune description renseignée."}</p>
+              </div>
+
+              <div className="detail-meta-grid">
+                <div>
+                  <span className="meta-label">Projet associé</span>
+                  <strong>{detailTask.projet?.nom || "—"}</strong>
+                </div>
+                <div>
+                  <span className="meta-label">Date limite</span>
+                  <strong className={isOverdueClient(detailTask) ? "text-danger" : ""}>
+                    {formatDateFr(detailTask.dateLimite)}
+                  </strong>
+                </div>
+                <div>
+                  <span className="meta-label">Employé assigné</span>
+                  <strong>{detailTask.employe?.nom || "Non assignée"}</strong>
+                  {detailTask.employe?.poste && (
+                    <span className="muted-sm">{detailTask.employe.poste}</span>
+                  )}
+                </div>
+                <div>
+                  <span className="meta-label">Période du projet</span>
+                  <strong>
+                    {detailTask.projet
+                      ? `${formatDateFr(detailTask.projet.dateDebut)} → ${formatDateFr(detailTask.projet.dateFin)}`
+                      : "—"}
+                  </strong>
+                </div>
+              </div>
+            </div>
+
+            <div className="modal-actions" style={{ marginTop: "20px" }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setDetailTask(null)}
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

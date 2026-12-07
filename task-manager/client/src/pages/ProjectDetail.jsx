@@ -171,8 +171,8 @@ const ProjectDetail = () => {
               width: `${project.progress}%`,
               background:
                 project.statut === "Terminé"
-                  ? "#10b981"
-                  : "linear-gradient(90deg, #6366f1, #8b5cf6)",
+                  ? "#15803d"
+                  : "var(--primary)",
             }}
           />
         </div>
@@ -213,6 +213,7 @@ const ProjectDetail = () => {
                       </td>
                       <td>
                         <strong>{t.titre}</strong>
+                        {isMine && <span className="my-task-pill">Ma tâche</span>}
                         {t.description && <div className="muted-sm">{t.description}</div>}
                       </td>
                       <td>{t.employe?.nom || <span className="muted">Non assignée</span>}</td>

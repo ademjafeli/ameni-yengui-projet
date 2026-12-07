@@ -114,6 +114,18 @@ router.put("/:id", authorizeRoles("admin"), async (req, res) => {
 
     await employee.save();
 
+    if (employee.user) {
+      const userConflict = await User.findOne({
+        _id: { $ne: employee.user },
+        email: employee.email,
+      });
+      if (!userConflict) {
+        await User.findByIdAndUpdate(employee.user, {
+          $set: { name: employee.nom, email: employee.email },
+        });
+      }
+    }
+
     res.json({ message: "Employé mis à jour avec succès.", employee });
   } catch (error) {
     res.status(500).json({ message: "Erreur serveur", error: error.message });

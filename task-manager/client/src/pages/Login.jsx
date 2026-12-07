@@ -35,47 +35,83 @@ const Login = () => {
   };
 
   return (
-    <div className="main-content">
-      <div className="auth-card">
-        <div className="auth-header">
-          <h2>Connexion</h2>
-          <p>Accédez à la plateforme de gestion de projets et tâches</p>
+    <div className="auth-split-wrapper">
+      <section className="auth-showcase">
+        <div className="showcase-top">
+          <span className="brand-mark">TF</span>
+          <span className="showcase-brand-text">TaskFlow Studio</span>
         </div>
 
-        {error && <div className="alert-error">⚠️ {error}</div>}
+        <div className="showcase-hero">
+          <span className="showcase-tag">Plateforme Projets & Tâches</span>
+          <h1>Pilotez vos projets avec clarté et précision.</h1>
+          <p>
+            Centralisez la planification des projets, l'affectation des tâches aux équipes
+            et le suivi de l'avancement en temps réel dans un espace structuré.
+          </p>
+        </div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
-            <label htmlFor="email">Adresse email</label>
-            <input
-              type="email"
-              id="email"
-              name="email"
-              value={email}
-              onChange={handleChange}
-              placeholder="nom@entreprise.tn"
-              required
-            />
+        <div className="showcase-pillars">
+          <div className="pillar-item">
+            <span className="pillar-num">01</span>
+            <div className="pillar-title">Administrateur</div>
+            <div className="pillar-sub">Utilisateurs, rôles & employés</div>
+          </div>
+          <div className="pillar-item">
+            <span className="pillar-num">02</span>
+            <div className="pillar-title">Chef de projet</div>
+            <div className="pillar-sub">Projets, tâches & priorités</div>
+          </div>
+          <div className="pillar-item">
+            <span className="pillar-num">03</span>
+            <div className="pillar-title">Employé</div>
+            <div className="pillar-sub">Suivi & avancement des tâches</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="auth-panel">
+        <div className="auth-card">
+          <div className="auth-header">
+            <h2>Connexion</h2>
+            <p>Entrez vos identifiants pour accéder à votre espace de travail</p>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="password">Mot de passe</label>
-            <input
-              type="password"
-              id="password"
-              name="password"
-              value={password}
-              onChange={handleChange}
-              placeholder="Votre mot de passe"
-              required
-            />
-          </div>
+          {error && <div className="alert-error">⚠️ {error}</div>}
 
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? "Connexion en cours..." : "Se connecter"}
-          </button>
-        </form>
-      </div>
+          <form onSubmit={handleSubmit} className="auth-form">
+            <div className="form-group">
+              <label htmlFor="email">Adresse email</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                value={email}
+                onChange={handleChange}
+                placeholder="nom@entreprise.tn"
+                required
+              />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="password">Mot de passe</label>
+              <input
+                type="password"
+                id="password"
+                name="password"
+                value={password}
+                onChange={handleChange}
+                placeholder="Votre mot de passe"
+                required
+              />
+            </div>
+
+            <button type="submit" className="btn-primary" disabled={loading}>
+              {loading ? "Connexion en cours..." : "Se connecter →"}
+            </button>
+          </form>
+        </div>
+      </section>
     </div>
   );
 };

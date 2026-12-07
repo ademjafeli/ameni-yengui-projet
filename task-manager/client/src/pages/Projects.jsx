@@ -220,8 +220,8 @@ const Projects = () => {
                       width: `${project.progress}%`,
                       background:
                         project.statut === "Terminé"
-                          ? "#10b981"
-                          : "linear-gradient(90deg, #6366f1, #8b5cf6)",
+                          ? "#15803d"
+                          : "var(--primary)",
                     }}
                   />
                 </div>
@@ -229,7 +229,7 @@ const Projects = () => {
 
               <div className="card-actions">
                 <Link to={`/projects/${project._id}`} className="btn-secondary-xs">
-                  Ouvrir ({project.totalTasks})
+                  Ouvrir
                 </Link>
                 {canManage && (
                   <>
@@ -301,6 +301,7 @@ const Projects = () => {
                   <label>Date de fin *</label>
                   <input
                     type="date"
+                    min={form.dateDebut || undefined}
                     value={form.dateFin}
                     onChange={(e) => setForm({ ...form, dateFin: e.target.value })}
                     required

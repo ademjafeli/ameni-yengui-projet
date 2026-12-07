@@ -22,6 +22,10 @@ router.use(authMiddleware);
 const PRIORITY_WEIGHT = { Haute: 3, Moyenne: 2, Faible: 1 };
 const STATUS_WEIGHT = { "Non commencée": 1, "En cours": 2, "Terminée": 3 };
 
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 // GET /api/tasks - Search, filter, and sort tasks (role-scoped)
 router.get("/", async (req, res) => {
   try {
@@ -32,6 +36,7 @@ router.get("/", async (req, res) => {
       statut,
       priorite,
       dateLimite,
+      dateMode = "lte",
       overdue,
       sortBy = "dateLimite",
       sortOrder = "asc",
@@ -63,7 +68,7 @@ router.get("/", async (req, res) => {
     }
 
     if (search && search.trim()) {
-      filter.titre = { $regex: search.trim(), $options: "i" };
+      filter.titre = { $regex: escapeRegex(search.trim()), $options: "i" };
     }
 
     if (req.user.role !== "employe" && employe) {
@@ -85,9 +90,16 @@ router.get("/", async (req, res) => {
     if (dateLimite) {
       const targetDay = toUtcDayTimestamp(dateLimite);
       if (targetDay !== null) {
-        filter.dateLimite = {
-          $lte: new Date(targetDay + 24 * 60 * 60 * 1000 - 1),
-        };
+        if (dateMode === "exact") {
+          filter.dateLimite = {
+            $gte: new Date(targetDay),
+            $lte: new Date(targetDay + 24 * 60 * 60 * 1000 - 1),
+          };
+        } else {
+          filter.dateLimite = {
+            $lte: new Date(targetDay + 24 * 60 * 60 * 1000 - 1),
+          };
+        }
       }
     }
 

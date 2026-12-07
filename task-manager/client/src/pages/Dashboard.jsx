@@ -47,7 +47,7 @@ const InteractiveDonutChart = ({ segments, total }) => {
           cy="80"
           r={radius}
           fill="transparent"
-          stroke="rgba(255,255,255,0.07)"
+          stroke="var(--bg-surface)"
           strokeWidth="18"
         />
         {total > 0 &&
@@ -157,9 +157,9 @@ const Dashboard = () => {
 
   const taskSegments = stats
     ? [
-        { label: "Terminées", value: stats.completedTasks, color: "#10b981" },
-        { label: "En cours", value: stats.inProgressTasks, color: "#6366f1" },
-        { label: "Non commencées", value: stats.notStartedTasks, color: "#64748b" },
+        { label: "Terminées", value: stats.completedTasks, color: "#15803d" },
+        { label: "En cours", value: stats.inProgressTasks, color: "#1d4ed8" },
+        { label: "Non commencées", value: stats.notStartedTasks, color: "#71717a" },
       ]
     : [];
 
@@ -174,7 +174,7 @@ const Dashboard = () => {
 
   return (
     <div className="page-container">
-      <div className="welcome-card hero-gradient">
+      <div className="welcome-card">
         <div>
           <span className="hero-eyebrow">Espace {ROLE_LABELS[user?.role] || user?.role}</span>
           <h2>Bienvenue, {user?.name}</h2>
@@ -200,6 +200,7 @@ const Dashboard = () => {
         <>
           <div className="kpi-grid">
             <div className="kpi-card">
+              <span className="kpi-index">01</span>
               <span className="kpi-label">Nombre de projets</span>
               <span className="kpi-value">
                 <AnimatedNumber value={stats.totalProjects} />
@@ -208,6 +209,7 @@ const Dashboard = () => {
             </div>
 
             <div className="kpi-card">
+              <span className="kpi-index">02</span>
               <span className="kpi-label">Nombre de tâches</span>
               <span className="kpi-value">
                 <AnimatedNumber value={stats.totalTasks} />
@@ -216,6 +218,7 @@ const Dashboard = () => {
             </div>
 
             <div className="kpi-card kpi-success">
+              <span className="kpi-index">03</span>
               <span className="kpi-label">Tâches terminées</span>
               <span className="kpi-value">
                 <AnimatedNumber value={stats.completedTasks} />
@@ -228,6 +231,7 @@ const Dashboard = () => {
             </div>
 
             <div className="kpi-card kpi-indigo">
+              <span className="kpi-index">04</span>
               <span className="kpi-label">Tâches en cours</span>
               <span className="kpi-value">
                 <AnimatedNumber value={stats.inProgressTasks} />
@@ -236,6 +240,7 @@ const Dashboard = () => {
             </div>
 
             <div className="kpi-card">
+              <span className="kpi-index">05</span>
               <span className="kpi-label">Non commencées</span>
               <span className="kpi-value">
                 <AnimatedNumber value={stats.notStartedTasks} />
@@ -244,6 +249,7 @@ const Dashboard = () => {
             </div>
 
             <div className={`kpi-card ${stats.overdueTasks > 0 ? "kpi-danger" : ""}`}>
+              <span className="kpi-index">06</span>
               <span className="kpi-label">Tâches en retard</span>
               <span className="kpi-value">
                 <AnimatedNumber value={stats.overdueTasks} />
@@ -254,6 +260,7 @@ const Dashboard = () => {
             </div>
 
             <div className="kpi-card kpi-success">
+              <span className="kpi-index">07</span>
               <span className="kpi-label">Projets terminés</span>
               <span className="kpi-value">
                 <AnimatedNumber value={stats.completedProjects} />
@@ -272,9 +279,9 @@ const Dashboard = () => {
               <h3>Distribution par priorité</h3>
               <div className="bar-chart">
                 {[
-                  { label: "Haute", value: stats.tasksByPriority.Haute, color: "#ef4444" },
-                  { label: "Moyenne", value: stats.tasksByPriority.Moyenne, color: "#f59e0b" },
-                  { label: "Faible", value: stats.tasksByPriority.Faible, color: "#10b981" },
+                  { label: "Haute", value: stats.tasksByPriority.Haute, color: "#dc2626" },
+                  { label: "Moyenne", value: stats.tasksByPriority.Moyenne, color: "#b45309" },
+                  { label: "Faible", value: stats.tasksByPriority.Faible, color: "#15803d" },
                 ].map((item) => (
                   <div key={item.label} className="bar-row">
                     <div className="bar-header">
@@ -336,8 +343,8 @@ const Dashboard = () => {
                             width: `${proj.percentage}%`,
                             background:
                               proj.statut === "Terminé"
-                                ? "#10b981"
-                                : "linear-gradient(90deg, #6366f1, #8b5cf6)",
+                                ? "#15803d"
+                                : "var(--primary)",
                           }}
                         />
                       </div>
