@@ -4,20 +4,25 @@ const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, "Name is required"],
+      required: [true, "Le nom est obligatoire"],
       trim: true,
     },
     email: {
       type: String,
-      required: [true, "Email is required"],
+      required: [true, "L'adresse email est obligatoire"],
       unique: true,
       lowercase: true,
       trim: true,
     },
     password: {
       type: String,
-      required: [true, "Password is required"],
-      minlength: [8, "Password must be at least 8 characters"],
+      required: [true, "Le mot de passe est obligatoire"],
+      minlength: [8, "Le mot de passe doit contenir au moins 8 caractères"],
+    },
+    role: {
+      type: String,
+      enum: ["admin", "chef_projet", "employe"],
+      default: "employe",
     },
   },
   { timestamps: true }

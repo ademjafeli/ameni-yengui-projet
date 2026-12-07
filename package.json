@@ -1,0 +1,11 @@
+{
+  "name": "task-manager-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "server": "cd task-manager/server && node index.js",
+    "client": "cd task-manager/client && npm run dev",
+    "start": "start cmd /k npm run server ^& start cmd /k npm run client"
+  }
+}
+

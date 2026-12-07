@@ -1,29 +1,46 @@
 const jwt = require("jsonwebtoken");
+const User = require("../models/User");
 
-const authMiddleware = (req, res, next) => {
-  // 1. Get the Authorization header from the request
+const authMiddleware = async (req, res, next) => {
   const authHeader = req.header("Authorization");
 
-  // 2. Check if header exists and starts with "Bearer "
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "Access denied. No token provided." });
+    return res.status(401).json({ message: "Accès refusé. Aucun jeton fourni." });
   }
 
-  // 3. Extract the token (remove "Bearer ")
   const token = authHeader.split(" ")[1];
 
   try {
-    // 4. Verify token using our JWT_SECRET
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = await User.findById(decoded.id).select("-password");
 
-    // 5. Attach user payload ({ id: user._id }) to req.user
-    req.user = decoded;
+    if (!user) {
+      return res.status(401).json({ message: "Utilisateur introuvable ou supprimé." });
+    }
 
-    // 6. Proceed to the protected route
+    req.user = {
+      id: String(user._id),
+      name: user.name,
+      email: user.email,
+      role: user.role || "employe",
+    };
+
     next();
   } catch (error) {
-    res.status(401).json({ message: "Invalid or expired token." });
+    return res.status(401).json({ message: "Jeton invalide ou expiré." });
   }
 };
 
+const authorizeRoles = (...allowedRoles) => {
+  return (req, res, next) => {
+    if (!req.user || !allowedRoles.includes(req.user.role)) {
+      return res.status(403).json({
+        message: "Accès interdit : vous n'avez pas les permissions nécessaires.",
+      });
+    }
+    next();
+  };
+};
+
 module.exports = authMiddleware;
+module.exports.authorizeRoles = authorizeRoles;
