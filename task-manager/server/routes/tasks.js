@@ -61,8 +61,27 @@ router.get("/", async (req, res) => {
       if (!emp) {
         return res.json({ tasks: [] });
       }
-      filter.employe = emp._id;
-      if (projet) filter.projet = projet;
+      const myProjectIds = await Task.distinct("projet", { employe: emp._id });
+      if (myProjectIds.length === 0) {
+        return res.json({ tasks: [] });
+      }
+      if (projet) {
+        const participates = myProjectIds.some((id) => String(id) === String(projet));
+        if (!participates) {
+          return res.json({ tasks: [] });
+        }
+        filter.projet = projet;
+      } else {
+        filter.projet = { $in: myProjectIds };
+      }
+
+      if (employe === "mine") {
+        filter.employe = emp._id;
+      } else if (employe === "unassigned") {
+        filter.employe = null;
+      } else if (employe && mongoose.Types.ObjectId.isValid(employe)) {
+        filter.employe = employe;
+      }
     } else {
       if (projet) filter.projet = projet;
     }
@@ -156,8 +175,13 @@ router.get("/:id", async (req, res) => {
 
     if (req.user.role === "employe") {
       const emp = await findEmployeeForUser(req.user);
-      if (!emp || !task.employe || String(task.employe._id) !== String(emp._id)) {
-        return res.status(403).json({ message: "Vous n'êtes pas assigné à cette tâche." });
+      const participates =
+        emp &&
+        (await Task.exists({ projet: task.projet?._id || task.projet, employe: emp._id }));
+      if (!participates) {
+        return res.status(403).json({
+          message: "Vous ne participez pas au projet de cette tâche.",
+        });
       }
     }
 

@@ -26,8 +26,14 @@ const Tasks = () => {
   const { user } = useAuth();
   const { showToast } = useToast();
   const canManage = user?.role === "chef_projet";
-  const canChangeStatus = user?.role === "chef_projet" || user?.role === "employe";
   const canViewEmployees = user?.role === "chef_projet" || user?.role === "admin";
+
+  const isMyTask = (task) =>
+    user?.role === "employe" &&
+    task?.employe &&
+    String(task.employe._id || task.employe) === String(user.employeeId);
+
+  const canEditTaskStatus = (task) => canManage || isMyTask(task);
 
   const [viewMode, setViewMode] = useState("kanban");
   const [tasks, setTasks] = useState([]);
@@ -213,10 +219,10 @@ const Tasks = () => {
 
   const handleDropOnColumn = async (targetStatus) => {
     setDragOverCol(null);
-    if (!canChangeStatus || !draggedTaskId) return;
+    if (!draggedTaskId) return;
     const task = tasks.find((t) => t._id === draggedTaskId);
     setDraggedTaskId(null);
-    if (!task || task.statut === targetStatus) return;
+    if (!task || !canEditTaskStatus(task) || task.statut === targetStatus) return;
 
     // Optimistic update for snappy feel
     setTasks((prev) =>
@@ -259,7 +265,7 @@ const Tasks = () => {
           <h2>Espace des Tâches</h2>
           <p className="page-subtitle">
             {user?.role === "employe"
-              ? "Glissez vos cartes ou modifiez leur statut pour mettre à jour l'avancement"
+              ? "Consultez les tâches de vos projets et mettez à jour le statut de vos propres tâches"
               : "Organisez, filtrez, triez et glissez-déposez vos tâches en temps réel"}
           </p>
         </div>
@@ -320,7 +326,7 @@ const Tasks = () => {
             ))}
           </select>
 
-          {canViewEmployees && (
+          {canViewEmployees ? (
             <select
               className="filter-select"
               value={filters.employe}
@@ -333,6 +339,15 @@ const Tasks = () => {
                   {emp.nom}
                 </option>
               ))}
+            </select>
+          ) : (
+            <select
+              className="filter-select"
+              value={filters.employe}
+              onChange={(e) => setFilters({ ...filters, employe: e.target.value })}
+            >
+              <option value="">Toutes les tâches du projet</option>
+              <option value="mine">Mes tâches uniquement</option>
             </select>
           )}
 
@@ -453,19 +468,25 @@ const Tasks = () => {
                   ) : (
                     colTasks.map((task) => {
                       const overdue = isOverdueClient(task);
+                      const editable = canEditTaskStatus(task);
+                      const mine = isMyTask(task);
                       return (
                         <div
                           key={task._id}
-                          draggable={canChangeStatus}
-                          onDragStart={() => canChangeStatus && setDraggedTaskId(task._id)}
+                          draggable={editable}
+                          onDragStart={() => editable && setDraggedTaskId(task._id)}
                           onDragEnd={() => {
                             setDraggedTaskId(null);
                             setDragOverCol(null);
                           }}
+                          style={!editable && user?.role === "employe" ? { cursor: "default" } : undefined}
                           className={`kanban-card ${draggedTaskId === task._id ? "dragging" : ""}`}
                         >
                           <div className="kanban-card-top">
-                            <span className="code-tag">{task.identifiant}</span>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <span className="code-tag">{task.identifiant}</span>
+                              {mine && <span className="my-task-pill" style={{ marginLeft: 0 }}>Ma tâche</span>}
+                            </div>
                             <span className={`priority-badge priority-${task.priorite}`}>
                               {task.priorite}
                             </span>
@@ -502,7 +523,7 @@ const Tasks = () => {
                               {task.employe?.nom || "Non assignée"}
                             </span>
                             <div className="row-actions">
-                              {canChangeStatus ? (
+                              {editable ? (
                                 <select
                                   className="inline-select-xs"
                                   value={task.statut}
@@ -572,6 +593,8 @@ const Tasks = () => {
                 <tbody>
                   {tasks.map((task) => {
                     const overdue = isOverdueClient(task);
+                    const editable = canEditTaskStatus(task);
+                    const mine = isMyTask(task);
                     return (
                       <tr key={task._id}>
                         <td>
@@ -585,6 +608,7 @@ const Tasks = () => {
                           >
                             <strong>{task.titre}</strong>
                           </button>
+                          {mine && <span className="my-task-pill">Ma tâche</span>}
                           {task.description && (
                             <div className="muted-sm">{task.description}</div>
                           )}
@@ -640,7 +664,7 @@ const Tasks = () => {
                           )}
                         </td>
                         <td>
-                          {canChangeStatus ? (
+                          {editable ? (
                             <select
                               className="inline-select"
                               value={task.statut}

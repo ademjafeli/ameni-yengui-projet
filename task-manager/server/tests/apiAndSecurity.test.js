@@ -353,16 +353,53 @@ describe("Tests d'intégration API, Sécurité RBAC & Règles Métier", () => {
       403
     );
 
-    // Employe 1 sees only Project A in /api/projects and only t1 in /api/tasks
+    // Employe 1 sees only Project A in /api/projects and sees all tasks in Project A (including teammate's task read-only)
     const emp1Projects = await api("/projects", {
       headers: { Authorization: `Bearer ${emp1Token}` },
     });
     assert.equal(emp1Projects.data.projects.length, 1);
     assert.equal(emp1Projects.data.projects[0]._id, pAId);
 
+    // Add teammate task t3 assigned to Employe 2 inside Project A
+    const t3 = await api("/tasks", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${chef1Token}` },
+      body: JSON.stringify({
+        titre: "Revue Code Collègue",
+        projet: pAId,
+        employe: emp2Doc._id,
+        priorite: "Moyenne",
+        statut: "Terminée",
+        dateLimite: "2026-12-10",
+      }),
+    });
+    assert.equal(t3.status, 201);
+    const t3Id = t3.data.task._id;
+
+    // Employe 1 sees BOTH t1 and t3 (same project), can inspect t3, cannot modify t3 (403), and can filter employe=mine
     const emp1Tasks = await api("/tasks", { headers: { Authorization: `Bearer ${emp1Token}` } });
-    assert.equal(emp1Tasks.data.tasks.length, 1);
-    assert.equal(emp1Tasks.data.tasks[0]._id, t1Id);
+    assert.equal(emp1Tasks.data.tasks.length, 2);
+
+    assert.equal(
+      (await api(`/tasks/${t3Id}`, { headers: { Authorization: `Bearer ${emp1Token}` } })).status,
+      200
+    );
+    assert.equal(
+      (
+        await api(`/tasks/${t3Id}`, {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${emp1Token}` },
+          body: JSON.stringify({ statut: "En cours" }),
+        })
+      ).status,
+      403
+    );
+
+    const emp1MineOnly = await api("/tasks?employe=mine", {
+      headers: { Authorization: `Bearer ${emp1Token}` },
+    });
+    assert.equal(emp1MineOnly.data.tasks.length, 1);
+    assert.equal(emp1MineOnly.data.tasks[0]._id, t1Id);
 
     // Search & filter unassigned tasks + exact deadline filter + regex-safe search
     const unassignedSearch = await api(
@@ -401,6 +438,6 @@ describe("Tests d'intégration API, Sécurité RBAC & Règles Métier", () => {
     assert.equal(adminStats.status, 200);
     assert.equal(adminStats.data.stats.totalProjects, 2);
     assert.equal(adminStats.data.stats.completedProjects, 1);
-    assert.equal(adminStats.data.stats.totalTasks, 2);
+    assert.equal(adminStats.data.stats.totalTasks, 3);
   });
 });

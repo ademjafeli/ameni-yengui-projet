@@ -405,7 +405,10 @@ const Dashboard = () => {
                             </span>
                           </td>
                           <td>
-                            {user?.role === "chef_projet" || user?.role === "employe" ? (
+                            {user?.role === "chef_projet" ||
+                            (user?.role === "employe" &&
+                              t.employe &&
+                              String(t.employe._id) === String(user.employeeId)) ? (
                               <select
                                 className="inline-select"
                                 value={t.statut}
